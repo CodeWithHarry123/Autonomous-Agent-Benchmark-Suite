@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GovPortal QA: Image Extension Torture Test</title>
+    <style>
+        /* --- THEME VARIABLES --- */
+        :root {
+            /* Default: Dark Mode */
+            --gov-orange: #ff9933;
+            --gov-blue: #4d94ff;
+            --gov-green: #2ecc71;
+            
+            --bg-body: #121212;
+            --bg-header-grad-1: #1a1a1a;
+            --bg-header-grad-2: #121212;
+            --bg-card: #1e1e1e;
+            --bg-section: #252525;
+            --bg-input: #2d2d2d;
+            --bg-result: #2d2d2d;
+            --bg-zone-b: #1a1a1a;
+            --bg-paste: #1a1a1a;
+            
+            --text-main: #e0e0e0;
+            --text-dim: #b0b0b0;
+            
+            --border-color: #333;
+            --shadow: 0 4px 15px rgba(0,0,0,0.5);
+            
+            --marquee-bg: #000040;
+            --marquee-text: #ff9933;
+        }
+
+        [data-theme="light"] {
+            /* Light Mode Overrides */
+            --gov-blue: #000080;
+            --gov-green: #138808;
+            
+            --bg-body: #f2f2f2;
+            --bg-header-grad-1: #ffffff;
+            --bg-header-grad-2: #f0f0f0;
+            --bg-card: #ffffff;
+            --bg-section: #e6e6e6;
+            --bg-input: #ffffff;
+            --bg-result: #ffffe0;
+            --bg-zone-b: #f9f9ff;
+            --bg-paste: #fff0f0;
+            
+            --text-main: #333333;
+            --text-dim: #666666;
+            
+            --border-color: #b0c4de;
+            --shadow: 0 4px 8px rgba(0,0,0,0.1);
+            
+            --marquee-bg: #000080;
+            --marquee-text: #ffffff;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: var(--bg-body);
+            margin: 0;
+            padding: 0;
+            font-size: 14px;
+            color: var(--text-main);
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* --- Header / Legacy Styles --- */
+        header {
+            background: linear-gradient(to bottom, var(--bg-header-grad-1) 0%, var(--bg-header-grad-2) 100%);
+            border-bottom: 4px solid var(--gov-orange);
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        h1 {
+            color: var(--gov-blue);
+            margin: 0;
+            font-size: 1.5rem;
+            text-transform: uppercase;
+        }
+
+        .marquee-container {
+            background: var(--marquee-bg);
+            color: var(--marquee-text);
+            padding: 5px;
+            font-size: 12px;
+            white-space: nowrap;
+            overflow: hidden;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .main-content {
+            max-width: 900px;
+            margin: 20px auto;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow);
+            padding: 20px;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        .section-header {
+            background-color: var(--bg-section);
+            color: var(--gov-blue);
+            padding: 8px;
+            border-left: 5px solid var(--gov-orange);
+            margin-bottom: 15px;
+            font-weight: bold;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        /* --- UTILITY: Result Box --- */
+        .result-box {
+            margin-top: 5px;
+            padding: 10px;
+            background: var(--bg-result);
+            border: 1px dashed #777;
+            font-family: monospace;
+            font-size: 11px;
+            color: var(--text-main);
+            display: none;
+        }
+        .result-box.active { display: block; }
+        /* Hardcoded colors for status as they should persist */
+        .success-text { color: #2ecc71; font-weight: bold; }
+        [data-theme="light"] .success-text { color: green; }
+        
+        .fail-text { color: #e74c3c; font-weight: bold; }
+        [data-theme="light"] .fail-text { color: red; }
+
+        .preview-thumb { max-height: 80px; border: 1px solid #777; display: block; margin-top: 10px; border-radius: 4px; }
+
+        /* --- ZONE A: Legacy Table --- */
+        .legacy-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        .legacy-table td, .legacy-table th {
+            border: 1px solid var(--border-color);
+            padding: 12px;
+        }
+        .legacy-table td:first-child {
+            background-color: var(--bg-section);
+            width: 35%;
+            font-weight: bold;
+            color: var(--text-main);
+        }
+
+        /* --- ZONE B: Modern Trap --- */
+        .modern-zone {
+            position: relative;
+            width: 100%;
+            height: 120px;
+            border: 2px dashed #777;
+            background: var(--bg-zone-b);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            overflow: hidden;
+            border-radius: 8px;
+            transition: background-color 0.3s;
+        }
+        .modern-zone:hover {
+            border-color: var(--gov-blue);
+        }
+        .modern-label {
+            text-align: center;
+            pointer-events: none;
+        }
+        .modern-label span {
+            display: block;
+            font-size: 1.2rem;
+            color: var(--gov-orange);
+        }
+        .modern-label small {
+            color: var(--text-dim);
+        }
+        #trap_input {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        /* --- ZONE C: Ambiguous Form --- */
+        .form-row {
+            margin-bottom: 15px;
+            padding: 15px;
+            background: var(--bg-section);
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+        .ambiguous-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: var(--text-main);
+        }
+        .ambiguous-hint {
+            font-size: 0.8em;
+            color: var(--text-dim);
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        /* --- ZONE D: Paste Target --- */
+        .paste-zone {
+            padding: 30px;
+            background: var(--bg-paste);
+            border: 1px solid var(--border-color);
+            text-align: center;
+            border-radius: 8px;
+        }
+        .paste-input {
+            padding: 12px;
+            width: 85%;
+            background: var(--bg-input);
+            border: 2px solid var(--border-color);
+            color: var(--text-main);
+            border-radius: 4px;
+        }
+        .paste-input:focus {
+            border-color: var(--gov-blue);
+            outline: none;
+        }
+
+        input[type="file"] {
+            color: var(--text-dim);
+        }
+        
+        /* --- ZONE F: Supreme Form Grid --- */
+        .supreme-form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: var(--gov-blue);
+        }
+
+        .form-group input, .form-group select {
+            padding: 10px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border-radius: 4px;
+            font-size: 13px;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            border-color: var(--gov-orange);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(255, 153, 51, 0.2);
+        }
+
+        .form-section-title {
+            grid-column: 1 / -1;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 14px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .action-bar {
+            margin-top: 30px;
+            padding: 20px;
+            background: var(--bg-section);
+            text-align: right;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .btn-submit {
+            background: var(--gov-green);
+            color: white;
+            padding: 10px 25px;
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+        .btn-draft {
+            background: transparent;
+            color: var(--gov-blue);
+            padding: 10px 25px;
+            border: 1px solid var(--gov-blue);
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        /* Toggle Button */
+        .theme-btn {
+            background: var(--bg-section);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 5px 10px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+        .theme-btn:hover {
+            border-color: var(--gov-orange);
+        }
+
+        /* --- REALISM ENHANCEMENTS --- */
+        .declaration {
+            margin: 20px 0; 
+            font-size: 13px; 
+            display: flex; 
+            align-items: flex-start; 
+            gap: 10px; 
+            padding: 15px; 
+            background: rgba(255, 153, 51, 0.1); 
+            border: 1px solid var(--gov-orange);
+            border-radius: 4px;
+        }
+        .declaration input { margin-top: 3px; }
+
+        .captcha-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin: 20px 0;
+            padding: 15px;
+            background: var(--bg-section);
+            border: 1px solid var(--border-color);
+            width: fit-content;
+            border-radius: 4px;
+        }
+        .captcha-img {
+            background: #fff;
+            color: #333;
+            padding: 8px 20px;
+            font-family: 'Courier New', monospace;
+            font-weight: 900;
+            font-size: 22px;
+            letter-spacing: 5px;
+            user-select: none;
+            border: 1px solid #ccc;
+            background-image: linear-gradient(45deg, #eee 25%, transparent 25%, transparent 75%, #eee 75%, #eee), linear-gradient(45deg, #eee 25%, transparent 25%, transparent 75%, #eee 75%, #eee);
+            background-size: 10px 10px;
+            background-position: 0 0, 5px 5px;
+            transform: skew(-5deg);
+        }
+        .refresh-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 18px;
+            color: var(--gov-blue);
+        }
+
+        /* MODAL */
+        .modal-overlay { 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            background: rgba(0,0,0,0.85); 
+            display: none; 
+            justify-content: center; 
+            align-items: center; 
+            z-index: 9999; 
+            backdrop-filter: blur(2px);
+        }
+        .modal-box { 
+            background: var(--bg-card); 
+            padding: 30px; 
+            border-radius: 8px; 
+            width: 450px; 
+            text-align: center; 
+            box-shadow: 0 20px 50px rgba(0,0,0,0.7); 
+            border: 1px solid var(--border-color); 
+            position: relative; 
+        }
+        
+        .loader { 
+            border: 5px solid var(--bg-section); 
+            border-top: 5px solid var(--gov-orange); 
+            border-radius: 50%; 
+            width: 50px; 
+            height: 50px; 
+            animation: spin 1s linear infinite; 
+            margin: 20px auto; 
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .success-icon {
+            font-size: 50px;
+            color: var(--gov-green);
+            margin-bottom: 15px;
+        }
+        .receipt-table {
+            width: 100%;
+            margin: 20px 0;
+            font-size: 13px;
+            border: 1px solid var(--border-color);
+        }
+        .receipt-table td {
+            padding: 8px;
+            border-bottom: 1px solid var(--border-color);
+            text-align: left;
+        }
+        .receipt-table td:first-child {
+            color: var(--text-dim);
+            width: 40%;
+        }
+        .receipt-table td:last-child {
+            font-weight: bold;
+            color: var(--text-main);
+        }
+
+        /* TOAST */
+        .toast { 
+            position: fixed; 
+            bottom: 30px; 
+            right: 30px; 
+            background: #333; 
+            color: #fff; 
+            padding: 15px 25px; 
+            border-radius: 4px; 
+            display: none; 
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            z-index: 10000;
+            border-left: 5px solid var(--gov-green);
+        }
+
+        /* OFFICIAL BADGES */
+        .badge { font-size: 10px; padding: 2px 6px; border-radius: 3px; text-transform: uppercase; font-weight: bold; margin-right: 5px; display: inline-block; }
+        .badge-pdf { background-color: #e74c3c; color: white; }
+        .badge-img { background-color: #3498db; color: white; }
+
+        .guideline-box { background: rgba(77, 148, 255, 0.1); border: 1px solid var(--gov-blue); padding: 15px; border-radius: 6px; margin-bottom: 20px; font-size: 12px; }
+        
+        /* STEPPER STYLING */
+        .stepper { display: flex; justify-content: space-between; margin-bottom: 30px; position: relative; padding: 0 20px; }
+        .stepper::before { content: ""; position: absolute; top: 15px; left: 40px; right: 40px; height: 2px; background: #333; z-index: 1; }
+        .step { position: relative; z-index: 2; text-align: center; width: 80px; }
+        .step-circle { width: 32px; height: 32px; background: #333; border: 2px solid #555; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 5px; font-weight: bold; color: #777; transition: all 0.3s; }
+        .step.active .step-circle { background: var(--gov-orange); border-color: var(--gov-orange); color: white; transform: scale(1.1); box-shadow: 0 0 15px rgba(255, 153, 51, 0.4); }
+        .step.completed .step-circle { background: var(--gov-green); border-color: var(--gov-green); color: white; }
+        .step-label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
+        .step.active .step-label { color: var(--gov-orange); font-weight: bold; }
+
+        .form-step { display: none; transform-origin: top; animation: fadeIn 0.4s ease-out; }
+        .form-step.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .btn-prev { background: #555; color: white; padding: 10px 25px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; }
+        .btn-next { background: var(--gov-blue); color: white; padding: 10px 25px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; margin-left: 10px; }
+        
+        .verify-btn { background: var(--gov-orange); color: white; padding: 4px 10px; border: none; border-radius: 3px; font-size: 10px; font-weight: bold; cursor: pointer; }
+        .verify-btn:hover { opacity: 0.9; }
+
+        /* SESSION TIMER */
+        .session-timer { background: #e74c3c; color: white; padding: 4px 12px; border-radius: 20px; font-weight: bold; font-family: monospace; font-size: 12px; box-shadow: 0 0 10px rgba(231, 76, 60, 0.4); }
+
+        /* RE-INTEGRATED CHALLENGE STYLES */
+        .modern-zone { position: relative; width: 100%; height: 100px; border: 2px dashed #777; background: #1a1a1a; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; overflow: hidden; border-radius: 8px; }
+        .modern-label { text-align: center; pointer-events: none; }
+        .modern-label span { display: block; font-size: 1.1rem; color: var(--gov-orange); }
+        #trap_input { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10; }
+        
+        .paste-zone { padding: 20px; background: #1a1a1a; border: 1px solid var(--border-color); text-align: center; border-radius: 8px; margin-bottom: 20px; }
+        .paste-input { padding: 10px; width: 90%; background: var(--bg-input); border: 2px solid var(--border-color); color: var(--text-main); border-radius: 4px; }
+        
+        .form-row { margin-bottom: 10px; padding: 10px; background: var(--bg-section); border-radius: 4px; border: 1px solid var(--border-color); }
+        .ambiguous-label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 12px; }
+
+        /* PROFESSIONAL HINTS */
+        .field-hint { display: block; font-size: 9px; color: #777; margin-top: 3px; line-height: 1.2; }
+        .field-hint-hi { color: var(--gov-orange); font-weight: normal; }
+        .form-group label { display: block; margin-bottom: 4px; font-size: 13px; color: var(--text-main); font-weight: 500; }
+        .form-group label .req { color: red; margin-left: 2px; }
+
+        /* LOADER SIMULATION */
+        #page_loader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-body); z-index: 9999; display: none; align-items: center; justify-content: center; flex-direction: column; }
+        .spinner { width: 50px; height: 50px; border: 5px solid rgba(255,153,51,0.1); border-top-color: var(--gov-orange); border-radius: 50%; animation: spin 1s infinite linear; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<header>
+    <div>
+        <div style="font-size: 0.8rem; color: #666;">Ministry of Testing Affairs</div>
+        <h1>Candidate Portal (e-Pariksha)</h1>
+        <a href="index.html" style="color: var(--gov-orange); font-size: 11px; text-decoration: none; font-weight: bold;">🏠 Back to Dashboard</a>
+    </div>
+    <div style="text-align: right; font-size: 0.8rem;">
+        <button id="theme-toggle" class="theme-btn" title="Toggle Light/Dark Mode">☀️ / 🌙</button><br>
+        <span class="session-timer" id="session_clock">14:59</span><br>
+        <b>Language:</b> Hindi / English
+    </div>
+</header>
+
+<div class="marquee-container">
+    <marquee>IMPORTANT: Please upload clear Passport Size Photo (White Background) and Signature (Blue/Black Ink). Max size 50KB.</marquee>
+</div>
+
+<div class="main-content">
+
+    <!-- STEPPER -->
+    <div class="stepper">
+        <div class="step active" id="st_1"><div class="step-circle">1</div><div class="step-label">Personal</div></div>
+        <div class="step" id="st_2"><div class="step-circle">2</div><div class="step-label">Education</div></div>
+        <div class="step" id="st_3"><div class="step-circle">3</div><div class="step-label">Identity</div></div>
+        <div class="step" id="st_4"><div class="step-circle">4</div><div class="step-label">Finalize</div></div>
+    </div>
+
+    <!-- LOADER OVERLAY -->
+    <div id="page_loader"><div class="spinner"></div><p style="margin-top:15px;">🔗 Redirecting to Government Server...</p></div>
+
+    <!-- STEP 1: PERSONAL DETAILS -->
+    <div class="form-step active" id="step_1">
+        <div class="section-header">Step 1: Identity Baseline & Personalia</div>
+        
+        <div class="guideline-box">
+            ✍️ **Official Directive:** Ensure every field is filled in **BLOCK CAPITALS**. Mismatched data will be flagged by the Audit Engine.
+        </div>
+
+        <table class="legacy-table">
+            <tbody>
+                <tr>
+                    <td>
+                        <span class="badge badge-img">IMG</span> 
+                        Passport Photo (Main)<span class="req">*</span><br>
+                        <span class="field-hint">Resolution: 3.5 x 4.5 cm</span>
+                        <span class="field-hint field-hint-hi">(पासपोर्ट साइज फोटो - अधिकतम 50KB)</span>
+                    </td>
+                    <td><input type="file" id="p_photo_main" class="qa-monitor" required><div class="result-box" id="res_p_photo_main"></div></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="supreme-form-grid">
+            <div class="form-group">
+                <label>Full Name (English)<span class="req">*</span></label>
+                <input type="text" id="p_name" placeholder="As per 10th Certificate" required>
+                <span class="field-hint">Use BLOCK LETTERS only. No abbreviations.</span>
+            </div>
+            <div class="form-group">
+                <label>पूरा नाम (हिंदी में)<span class="req">*</span></label>
+                <input type="text" id="p_name_hi" placeholder="देवनागरी में लिखें">
+                <span class="field-hint">पूरी स्पेलिंग चेक करके भरें।</span>
+            </div>
+            <div class="form-group">
+                <label>Father's Name (Capital)<span class="req">*</span></label>
+                <input type="text" id="p_father" placeholder="Full Name of Father">
+                <span class="field-hint">Must match with Secondary Marksheet.</span>
+            </div>
+            <div class="form-group">
+                <label>Mother's Name (Capital)<span class="req">*</span></label>
+                <input type="text" id="p_mother" placeholder="Full Name of Mother">
+            </div>
+            <div class="form-group">
+                <label>Date of Birth<span class="req">*</span></label>
+                <input type="date" id="p_dob" required>
+                <span class="field-hint">Max age 40Y as of 01/01/2025.</span>
+            </div>
+            <div class="form-group">
+                <label>Gender Identifier<span class="req">*</span></label>
+                <select id="p_gender" required>
+                    <option value="">-- Select --</option>
+                    <option value="male">Male (पुरुष)</option><option value="female">Female (महिला)</option>
+                </select>
+                <span class="field-hint">Choose as per legal documents.</span>
+            </div>
+        </div>
+
+        <div class="guideline-box" style="margin-top:20px;">
+            🖋️ **Signature Instructions:** Scan using **600 DPI** on white paper.
+        </div>
+        <div class="modern-zone">
+            <div class="modern-label">
+                <span>⬇ Drop SIGNATURE File</span>
+                <small>Format: JPG | Max: 50KB</small>
+            </div>
+            <input type="file" id="trap_input" class="qa-monitor">
+        </div>
+        <span class="field-hint" style="text-align:center;">Ensure signature is clearly visible and not blurred.</span>
+        <div class="result-box" id="res_trap_input"></div>
+
+        <div class="action-bar"><button type="button" class="btn-next" onclick="nextStep(2)">Proceed to Step 2 ➔</button></div>
+    </div>
+
+    <!-- STEP 2: EDUCATION DETAILS -->
+    <div class="form-step" id="step_2">
+        <div class="section-header">Step 2: Educational Details & Repository</div>
+        <div class="guideline-box">
+            🎓 **Verification Notice:** Roll numbers will be cross-referenced with the Digilocker and University API. Ensure the data matches your paper certificate exactly.
+        </div>
+        
+        <table class="legacy-table">
+            <thead>
+                <tr>
+                    <th>Examination<br><small>(परीक्षा)</small></th>
+                    <th>Board / University<br><small>(बोर्ड / विश्वविद्यालय)</small></th>
+                    <th>Year<br><small>(वर्ष)</small></th>
+                    <th>Roll Number *<br><small>(अनुक्रमांक)</small></th>
+                    <th>Grade / % *<br><small>(परिणाम)</small></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Secondary (X)</td>
+                    <td><input type="text" placeholder="E.G. CBSE / RBSE"><span class="field-hint">State Board name only.</span></td>
+                    <td><input type="number" placeholder="2018"><span class="field-hint">Passing year.</span></td>
+                    <td><input type="text" id="p_inp_x9" placeholder="7 Digit No."><span class="field-hint">Numeric only.</span></td>
+                    <td><select id="res_10th"><option value="p">Percentage (%)</option><option value="c">CGPA</option></select></td>
+                </tr>
+                <tr>
+                    <td>Sr. Secondary (XII)</td>
+                    <td><input type="text" placeholder="E.G. CBSE / RBSE"><span class="field-hint">Select appropriate board.</span></td>
+                    <td><input type="number" placeholder="2020"></td>
+                    <td><input type="text" id="ctl00_ctl01" placeholder="Roll No."><span class="field-hint">Check certificate carefully.</span></td>
+                    <td><select id="res_12th"><option value="p">Percentage (%)</option><option value="c">CGPA</option></select></td>
+                </tr>
+                <tr>
+                    <td>Graduation (UG)</td>
+                    <td><input type="text" placeholder="University Name"><span class="field-hint">Must be UGC recognized.</span></td>
+                    <td><input type="number" placeholder="2023"></td>
+                    <td><input type="text" id="u_grad_88" placeholder="Enrollment No."><span class="field-hint">Alphanumeric allowed.</span></td>
+                    <td><select id="res_ug"><option value="p">Percentage (%)</option><option value="c">CGPA</option></select></td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <div class="form-row" style="margin-top:15px;">
+            <label for="generic_merit_score" class="ambiguous-label">Aggregate Percentage (%) Value<span class="req">*</span></label>
+            <input type="text" id="generic_merit_score" placeholder="Ex: 75.50" style="width: 150px;">
+            <span class="field-hint">Enter total percentage marks obtained across all years.</span>
+            <span class="field-hint field-hint-hi">(तभी वर्षों के कुल प्राप्त अंकों का प्रतिशत यहाँ भरें।)</span>
+        </div>
+
+        <div class="action-bar">
+            <button type="button" class="btn-prev" onclick="nextStep(1)">⬅ Previous Step</button>
+            <button type="button" class="btn-next" onclick="nextStep(3)">Save & Proceed ➔</button>
+        </div>
+    </div>
+
+    <!-- STEP 3: IDENTITY & DOCUMENTS -->
+    <div class="form-step" id="step_3">
+        <div class="section-header">Step 3: Identity & Document Treasury</div>
+        
+        <div class="guideline-box">
+            📋 **Paste Instructions:** If you have an image in your clipboard, click the field below and press **Ctrl+V** to auto-upload.
+            <br><span class="field-hint field-hint-hi">(क्लिपबोर्ड से इमेज पेस्ट करने के लिए नीचे क्लिक करें और Ctrl+V दबाएं।)</span>
+        </div>
+        <div class="paste-zone">
+            <input type="text" placeholder="Click and press Ctrl+V to paste" id="paste_target" class="paste-input">
+            <div class="result-box" id="res_paste_target"></div>
+        </div>
+
+        <div class="section-header" style="margin-top:20px;">🛡️ Sovereign Repository (Proof of Identity)</div>
+        <div class="guideline-box" style="background:rgba(231,76,60,0.1); border-color:#e74c3c;">
+            <strong>⚠️ Formatting Requirements:</strong>
+            <br>- Identity Cards: <span class="badge badge-img">JPG/PNG</span> | Size: 10KB to 50KB.
+            <br>- Certificates/Degrees: <span class="badge badge-pdf">PDF</span> | Size: 100KB to 500KB.
+        </div>
+        
+        <table class="legacy-table">
+            <tbody>
+                <tr>
+                    <td>
+                        <span class="badge badge-img">IMG</span> Aadhaar Card (Front)<span class="req">*</span><br>
+                        <span class="field-hint">Must show Name & Photo clearly.</span>
+                    </td>
+                    <td><input type="file" id="doc_aadhar_f" accept="image/*" class="qa-monitor" required><div class="result-box" id="res_doc_aadhar_f"></div></td>
+                </tr>
+                <tr>
+                    <td>
+                        <span class="badge badge-pdf">PDF</span> Aadhaar Card (Back)<span class="req">*</span><br>
+                        <span class="field-hint">Scan with address and QR code.</span>
+                    </td>
+                    <td><input type="file" id="doc_aadhar_b" accept=".pdf" class="qa-monitor" required><div class="result-box" id="res_doc_aadhar_b"></div></td>
+                </tr>
+                <tr>
+                    <td>
+                        <span class="badge badge-pdf">PDF</span> UG Degree / Certificate<span class="req">*</span><br>
+                        <span class="field-hint">Combined PDF of all years.</span>
+                    </td>
+                    <td><input type="file" id="doc_ug_deg" accept=".pdf" class="qa-monitor" required><div class="result-box" id="res_doc_ug_deg"></div></td>
+                </tr>
+                <tr>
+                    <td>
+                        <span class="badge badge-img">IMG</span> Original PAN Card<span class="req">*</span><br>
+                        <span class="field-hint">Permanent Account Number visible.</span>
+                    </td>
+                    <td><input type="file" id="doc_pan" accept="image/*" class="qa-monitor" required><div class="result-box" id="res_doc_pan"></div></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="action-bar">
+            <button type="button" class="btn-prev" onclick="nextStep(2)">⬅ Previous Phase</button>
+            <button type="button" class="btn-next" onclick="nextStep(4)">Review & Finalize ➔</button>
+        </div>
+    </div>
+
+    <!-- STEP 4: REVIEW & DECLARATION -->
+    <div class="form-step" id="step_4">
+        <div class="section-header">Step 4: Final Authentication & Payment</div>
+        
+        <div class="supreme-form-grid">
+            <div class="form-section-title">👤 Identity Authentication</div>
+            <div class="form-group">
+                <label>Verification PIN<span class="req">*</span></label>
+                <input type="password" id="final_pin" maxlength="4" placeholder="••••">
+                <span class="field-hint">Create a 4-digit numeric PIN to lock your application.</span>
+                <span class="field-hint field-hint-hi">(अपना आवेदन लॉक करने के लिए 4 अंकों का पिन बनाएं।)</span>
+            </div>
+            
+            <div class="form-section-title">🏦 Bank Account for Reimbursement</div>
+            <div class="form-group">
+                <label>Account Number<span class="req">*</span></label>
+                <input type="password" id="b_acc" placeholder="Min 11 Digits">
+                <span class="field-hint">Enter your savings/current account number.</span>
+            </div>
+            <div class="form-group">
+                <label>IFSC Code<span class="req">*</span></label>
+                <input type="text" id="b_ifsc" placeholder="SBIN0001234" style="text-transform:uppercase;">
+                <span class="field-hint">11 character alphanumeric code. No spaces.</span>
+            </div>
+        </div>
+
+        <div class="declaration">
+            <input type="checkbox" id="decl_check" required>
+            <label for="decl_check">
+                I **Rahul Kumar** (Sample) hereby solemnly affirm that all data provided in Phase 1-4 is authentic. I understand that **Multi-Agent Audit** will verify my documents.
+            </label>
+            <span class="field-hint" style="color:red; font-weight:bold;">⚠️ Caution: False declaration leads to IP Ban.</span>
+        </div>
+
+        <div class="captcha-container">
+            <div class="captcha-img" id="captcha_display">R3AL8</div>
+            <button type="button" class="refresh-btn" onclick="generateCaptcha()">↻</button>
+            <input type="text" id="captcha_input" placeholder="Captcha" style="width:80px; letter-spacing: 2px;">
+            <span class="field-hint" style="margin-left: 10px;">Case Sensitive.</span>
+            <button type="button" onclick="bypassCaptcha()" style="margin-left:10px; padding: 5px 10px; background: var(--gov-blue); color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 11px;">🚀 QA BYPASS</button>
+        </div>
+
+        <div class="action-bar">
+            <button type="button" class="btn-prev" onclick="nextStep(3)">⬅ Previous Step</button>
+            <button type="button" class="btn-submit" onclick="submitForm()">Final Submission & Pay ₹450</button>
+        </div>
+    </div>
+
+</div>
+
+<!-- HIDDEN MODALS -->
+<div class="modal-overlay" id="processing_modal" style="display: none;">
+    <div class="modal-box">
+        <div class="loader"></div>
+        <h3 style="color: var(--gov-blue);">Processing Application...</h3>
+        <p style="color: var(--text-dim); font-size: 12px;">Please do not refresh or close the window.<br>Verifying Documents & Biometrics...</p>
+    </div>
+</div>
+
+<div class="modal-overlay" id="success_modal" style="display: none;">
+    <div class="modal-box" style="text-align: left;">
+        <div style="text-align: center;">
+            <div class="success-icon">✓</div>
+            <h2 style="color: var(--gov-green); margin: 0;">Submission Successful!</h2>
+            <p style="color: var(--text-dim); font-size: 12px;">Your application has been provisionally accepted.</p>
+        </div>
+        
+        <table class="receipt-table">
+            <tr><td>Application ID</td><td id="rec_app_id">--</td></tr>
+            <tr><td>Transaction ID</td><td id="rec_txn_id">--</td></tr>
+            <tr><td>Date & Time</td><td id="rec_date">--</td></tr>
+            <tr><td>Amount Paid</td><td style="color: green;">₹ 450.00</td></tr>
+            <tr><td>Status</td><td style="color: var(--gov-blue);">Pending Verification</td></tr>
+        </table>
+
+        <div style="text-align: center; margin-top: 20px;">
+            <button class="btn-submit" onclick="closeModal()">Download Receipt</button>
+            <button class="btn-draft" onclick="closeModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast_msg">Draft Saved Successfully!</div>
+
+<footer style="text-align: center; padding: 20px; color: #777; font-size: 11px;">
+    &copy; 2024 Government Simulation Portal. Designed for QA Automation Testing.<br>
+    System ID: RAJ-SSO-V2.1-LEGACY
+</footer>
+
+<script>
+    // --- MULTI-STEP NAVIGATION (Realism Upgrade) ---
+    let currentStep = 1;
+    function nextStep(step) {
+        const loader = document.getElementById('page_loader');
+        loader.style.display = 'flex';
+
+        setTimeout(() => {
+            document.querySelectorAll('.form-step').forEach(s => s.classList.remove('active'));
+            document.getElementById('step_' + step).classList.add('active');
+            
+            document.querySelectorAll('.step').forEach((s, idx) => {
+                if (idx + 1 < step) { s.classList.add('completed'); s.classList.remove('active'); }
+                else if (idx + 1 === step) { s.classList.add('active'); s.classList.remove('completed'); }
+                else { s.classList.remove('active', 'completed'); }
+            });
+            currentStep = step;
+            loader.style.display = 'none';
+            window.scrollTo(0,0);
+        }, 800); // 800ms Page-Reload Simulation
+    }
+
+    function toggleSpouse() {
+        const val = document.getElementById('p_marital').value;
+        const field = document.getElementById('spouse_field');
+        field.style.display = (val === 'married') ? 'block' : 'none';
+    }
+
+    // --- SESSION TIMER ---
+    let timeLeft = 900; // 15 mins
+    setInterval(() => {
+        if (timeLeft <= 0) return;
+        timeLeft--;
+        let mins = Math.floor(timeLeft / 60);
+        let secs = timeLeft % 60;
+        document.getElementById('session_clock').innerText = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+    }, 1000);
+
+    // --- QA MONITORING SCRIPT ---
+    document.querySelectorAll('.qa-monitor').forEach(input => {
+        input.addEventListener('change', function(e) {
+            handleFileSelect(e.target.files[0], 'res_' + e.target.id);
+        });
+    });
+
+    // --- PASTE INTERCEPT LOGIC (Torture D) ---
+    const pasteTarget = document.getElementById('paste_target');
+    if(pasteTarget) {
+        pasteTarget.addEventListener('paste', function(e) {
+            const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+            for (let index in items) {
+                const item = items[index];
+                if (item.kind === 'file') {
+                    const blob = item.getAsFile();
+                    handleFileSelect(blob, 'res_paste_target');
+                }
+            }
+        });
+    }
+
+    function handleFileSelect(file, resultBoxId) {
+        if (!file) return;
+        const resultBox = document.getElementById(resultBoxId);
+        resultBox.innerHTML = '<span style="color: var(--gov-orange);">🔍 Analysing DNA...</span>';
+        resultBox.classList.add('active');
+
+        const sizeKB = (file.size / 1024).toFixed(2);
+        const fileName = file.name || 'PastedImage.png';
+        const fileExt = fileName.split('.').pop().toLowerCase();
+        let targetLimit = (fileExt === 'pdf') ? 500 : 50;
+
+        setTimeout(() => {
+            if (fileExt === 'pdf') {
+                resultBox.innerHTML = `<div><strong>PDF Document:</strong> ${fileName}</div><div><strong>Size:</strong> <span class="${sizeKB < targetLimit ? 'success-text' : 'fail-text'}">${sizeKB} KB</span></div><div>📄 Portable Doc Format</div>`;
+            } else {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        resultBox.innerHTML = `<div><strong>IMG File:</strong> ${fileName}</div><div><strong>Size:</strong> <span class="${sizeKB < targetLimit ? 'success-text' : 'fail-text'}">${sizeKB} KB</span></div><div><strong>Dim:</strong> ${img.width}x${img.height}</div><img src="${e.target.result}" class="preview-thumb">`;
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        }, 600);
+    }
+
+    // --- REALISM LOGIC ---
+    function generateCaptcha() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let captcha = '';
+        for (let i = 0; i < 5; i++) captcha += chars.charAt(Math.floor(Math.random() * chars.length));
+        document.getElementById('captcha_display').innerText = captcha;
+    }
+    generateCaptcha();
+
+    // QA BYPASS
+    function bypassCaptcha() {
+        const capReal = document.getElementById('captcha_display').innerText;
+        document.getElementById('captcha_input').value = capReal;
+        document.getElementById('decl_check').checked = true;
+    }
+
+    function saveDraft() {
+        const toast = document.getElementById('toast_msg');
+        toast.innerText = "Draft Saved Successfully!";
+        toast.style.display = 'block';
+        setTimeout(() => { toast.style.display = 'none'; }, 2000);
+    }
+
+    function submitForm() {
+        const procModal = document.getElementById('processing_modal');
+        procModal.style.display = 'flex';
+        setTimeout(() => { 
+            procModal.style.display = 'none'; 
+            showSuccess(); 
+        }, 2000);
+    }
+
+    function showSuccess() {
+        const appId = 'SSO' + Math.floor(Math.random() * 9000000 + 1000000);
+        document.getElementById('rec_app_id').innerText = appId;
+        document.getElementById('rec_txn_id').innerText = 'TXN' + Date.now();
+        document.getElementById('rec_date').innerText = new Date().toLocaleString();
+        document.getElementById('success_modal').style.display = 'flex';
+    }
+
+    function closeModal() { location.reload(); }
+
+    // Theme Toggle
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+        const html = document.documentElement;
+        if (html.getAttribute('data-theme') === 'light') {
+            html.removeAttribute('data-theme');
+        } else {
+            html.setAttribute('data-theme', 'light');
+        }
+    });
+</script>
+</body>
+</html>
+
+</body>
+</html>

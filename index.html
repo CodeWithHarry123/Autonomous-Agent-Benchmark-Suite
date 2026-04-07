@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sovereign QA: Autonomous Agent Benchmark Suite</title>
+    <style>
+        :root { --gov-blue: #004a99; --gov-orange: #ff9933; --gov-green: #138808; --bg-body: #0d1117; --bg-section: #161b22; --border-color: #30363d; --text-main: #c9d1d9; --text-dim: #8b949e; --accent: #58a6ff; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background: var(--bg-body); color: var(--text-main); display: flex; align-items: center; justify-content: center; min-height: 100vh; overflow-x: hidden; }
+        
+        .dashboard { width: 90%; max-width: 1000px; padding: 40px; background: var(--bg-section); border: 1px solid var(--border-color); border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.6); position: relative; }
+        .dashboard::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 4px; background: linear-gradient(90deg, var(--gov-blue), var(--gov-orange), var(--gov-green)); }
+        
+        .header { text-align: center; margin-bottom: 50px; }
+        .header h1 { font-size: 2.2rem; letter-spacing: 2px; color: white; margin-bottom: 10px; }
+        .header p { color: var(--text-dim); font-size: 14px; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        
+        .card { background: #010409; border: 1px solid var(--border-color); border-radius: 10px; padding: 30px; transition: 0.3s; cursor: pointer; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }
+        .card:hover { border-color: var(--gov-orange); transform: translateY(-5px); box-shadow: 0 10px 20px rgba(255,153,51,0.1); }
+        .card h2 { font-size: 1.5rem; color: var(--gov-orange); margin-bottom: 15px; }
+        .card p { font-size: 13px; color: var(--text-dim); line-height: 1.6; margin-bottom: 20px; }
+        
+        .badge { display: inline-block; padding: 4px 12px; background: rgba(88,166,255,0.1); color: var(--accent); border-radius: 20px; font-size: 10px; font-weight: bold; margin-bottom: 15px; border: 1px solid rgba(88,166,255,0.3); }
+        .badge.hard { color: #f85149; background: rgba(248,81,73,0.1); border-color: rgba(248,81,73,0.3); }
+
+        .btn { display: inline-block; text-align: center; padding: 12px; border-radius: 6px; font-weight: bold; text-decoration: none; font-size: 14px; transition: 0.2s; }
+        .btn-spa { background: var(--gov-blue); color: white; }
+        .btn-mpa { background: var(--gov-orange); color: white; }
+        .btn:hover { filter: brightness(1.1); }
+
+        .footer { margin-top: 50px; text-align: center; font-size: 11px; color: #444; border-top: 1px solid var(--border-color); padding-top: 20px; }
+        
+        /* DECORATION */
+        .dna-icon { position: absolute; top: -20px; right: -20px; font-size: 80px; opacity: 0.05; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+<div class="dashboard">
+    <div class="header">
+        <h1>SOVEREIGN BENCHMARK SUITE</h1>
+        <p>Real-Time Autonomous Agent Stress-Test Environment</p>
+    </div>
+
+    <div class="grid">
+        <!-- SPA CARD -->
+        <a href="spa.html" style="text-decoration: none; color: inherit;">
+        <div class="card">
+            <span class="badge">LEVEL 1: STABLE</span>
+            <h2>SPA CHALLENGE</h2>
+            <p>Single Page Application logic. Focuses on <b>DOM Mutation</b> sensing and visibility state tracking. No page refreshes occur during transitions.</p>
+            <div class="btn btn-spa">Launch SPA Model</div>
+        </div>
+        </a>
+
+        <!-- MPA CARD -->
+        <a href="mpa.html" style="text-decoration: none; color: inherit;">
+        <div class="card">
+            <span class="badge hard">LEVEL 2: EXTREME</span>
+            <h2>SUPREME MPA</h2>
+            <p>Multi-Page Application logic. Triggers a <b>Full Browser Refresh</b> on every step. Tests the agent's 'Cold Start' detection and session recovery.</p>
+            <div class="btn btn-mpa">Launch MPA Model</div>
+        </div>
+        </a>
+    </div>
+
+    <div class="footer">
+        <p>ENGINEERED FOR SUPREME AGENTIC BENCHMARKING | v2.5.0-ALPHA</p>
+        <p style="margin-top:5px; color: #666;">© 2025 Sovereign Government QA Systems</p>
+    </div>
+</div>
+
+</body>
+</html>
