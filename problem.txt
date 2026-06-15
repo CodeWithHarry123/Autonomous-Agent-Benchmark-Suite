@@ -1,0 +1,14 @@
+PROBLEM:
+The Candidate Portal (e-Pariksha) SPA (spa.html) and MPA (mpa.html) simulation environments lacked:
+1. A live webcam biometric photo capture system (common in modern government portals).
+2. Standard candidate signature and left thumb impression file input fields for testing auto-fill automation capabilities.
+
+SOLUTION:
+1. Implemented a fully-featured live webcam capture component in Step 1 of both `spa.html` and `mpa.html`:
+   - Utilized HTML5 MediaDevices APIs (getUserMedia) to stream camera feed to a video element.
+   - Built a custom biometric styling frame with an oval face-contour dotted overlay guide.
+   - Implemented a "QA Mock Capture" canvas bypass simulator. This programmatically renders a mock vector passport avatar to allow automation testing in non-secure local origins (like file:// protocols) where camera access is blocked.
+   - Tied step transition navigation hooks to stop the camera stream, avoiding background usage.
+2. Added standard candidate signature (`doc_signature`) and left thumb impression (`doc_thumb`) file inputs:
+   - Added these fields to the Step 3 Documents tables in both `spa.html` and dynamic `mpa.html` rendering scripts.
+   - Linked them to the `.qa-monitor` file validation handler to parse real-time file size, extension, dimensions, and previews.

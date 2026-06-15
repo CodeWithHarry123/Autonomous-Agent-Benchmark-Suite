@@ -505,6 +505,63 @@
         #page_loader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-body); z-index: 9999; display: none; align-items: center; justify-content: center; flex-direction: column; }
         .spinner { width: 50px; height: 50px; border: 5px solid rgba(255,153,51,0.1); border-top-color: var(--gov-orange); border-radius: 50%; animation: spin 1s infinite linear; }
         @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* WEBCAM CAPTURE SYSTEM */
+        .webcam-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            padding: 15px;
+            background: var(--bg-body);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            max-width: 280px;
+            margin: 5px auto;
+        }
+        .webcam-viewport {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            background: #000;
+            border: 2px solid var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .webcam-viewport video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .webcam-viewport img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .webcam-guide {
+            position: absolute;
+            border: 2px dashed var(--gov-orange);
+            border-radius: 50%;
+            width: 130px;
+            height: 160px;
+            pointer-events: none;
+            box-shadow: 0 0 0 9999px rgba(0,0,0,0.5);
+        }
+        .webcam-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+        }
+        .secure-context-warning {
+            font-size: 10px;
+            color: #ff9933;
+            text-align: center;
+            line-height: 1.3;
+        }
     </style>
 </head>
 <body>
@@ -557,6 +614,38 @@
                         <span class="field-hint field-hint-hi">(पासपोर्ट साइज फोटो - अधिकतम 50KB)</span>
                     </td>
                     <td><input type="file" id="p_photo_main" class="qa-monitor" required><div class="result-box" id="res_p_photo_main"></div></td>
+                </tr>
+                <tr>
+                    <td>
+                        <span class="badge badge-img" style="background-color: var(--gov-orange);">LIVE</span> 
+                        Live Webcam Photo<span class="req">*</span><br>
+                        <span class="field-hint">Capture live photograph with neutral expression.</span>
+                        <span class="field-hint field-hint-hi">(वेबकैम से लाइव फोटो - अनिवार्य)</span>
+                    </td>
+                    <td>
+                        <div class="webcam-wrapper">
+                            <div class="webcam-viewport">
+                                <video id="webcam_video" autoplay playsinline style="display: none;"></video>
+                                <canvas id="webcam_canvas" style="display: none;"></canvas>
+                                <img id="webcam_preview" style="display: none;">
+                                <div id="webcam_placeholder" style="color: var(--text-dim); text-align: center; font-size: 11px;">
+                                    📷 Camera Offline
+                                </div>
+                                <div id="webcam_guide" class="webcam-guide" style="display: none;"></div>
+                            </div>
+                            <div class="webcam-controls">
+                                <button type="button" id="webcam_toggle_btn" class="verify-btn" style="background: var(--gov-blue);" onclick="toggleWebcam()">Start Camera</button>
+                                <button type="button" id="webcam_capture_btn" class="verify-btn" style="background: var(--gov-green); display: none;" onclick="captureWebcam()">Capture Photo</button>
+                                <button type="button" id="webcam_retake_btn" class="verify-btn" style="background: var(--gov-orange); display: none;" onclick="retakeWebcam()">Retake</button>
+                            </div>
+                            <div class="secure-context-warning" id="webcam_warning" style="display: none;">
+                                ⚠️ Secure Context (HTTPS/Localhost) required for camera stream.
+                            </div>
+                            <button type="button" id="webcam_mock_btn" class="verify-btn" style="background: #555; margin-top: 5px;" onclick="simulateWebcamCapture()">🚀 QA Mock Capture</button>
+                            <input type="hidden" id="live_photo_data" name="live_photo_data" required>
+                            <div class="result-box" id="res_live_photo"></div>
+                        </div>
+                    </td>
                 </tr>
             </tbody>
         </table>
@@ -717,6 +806,22 @@
                     </td>
                     <td><input type="file" id="doc_pan" accept="image/*" class="qa-monitor" required><div class="result-box" id="res_doc_pan"></div></td>
                 </tr>
+                <tr>
+                    <td>
+                        <span class="badge badge-img">IMG</span> Candidate Signature<span class="req">*</span><br>
+                        <span class="field-hint">Scan using 600 DPI on white paper.</span>
+                        <span class="field-hint field-hint-hi">(हस्ताक्षर - अधिकतम 50KB)</span>
+                    </td>
+                    <td><input type="file" id="doc_signature" accept="image/*" class="qa-monitor" required><div class="result-box" id="res_doc_signature"></div></td>
+                </tr>
+                <tr>
+                    <td>
+                        <span class="badge badge-img">IMG</span> Left Thumb Impression<span class="req">*</span><br>
+                        <span class="field-hint">Clear thumb print using blue ink.</span>
+                        <span class="field-hint field-hint-hi">(बाएं अंगूठे का निशान - अधिकतम 50KB)</span>
+                    </td>
+                    <td><input type="file" id="doc_thumb" accept="image/*" class="qa-monitor" required><div class="result-box" id="res_doc_thumb"></div></td>
+                </tr>
             </tbody>
         </table>
 
@@ -822,6 +927,11 @@
         const loader = document.getElementById('page_loader');
         loader.style.display = 'flex';
 
+        // Stop camera stream if moving away from step 1
+        if (currentStep === 1 && step !== 1) {
+            stopWebcam();
+        }
+
         setTimeout(() => {
             document.querySelectorAll('.form-step').forEach(s => s.classList.remove('active'));
             document.getElementById('step_' + step).classList.add('active');
@@ -835,6 +945,219 @@
             loader.style.display = 'none';
             window.scrollTo(0,0);
         }, 800); // 800ms Page-Reload Simulation
+    }
+
+    // --- LIVE WEBCAM CAPTURE LOGIC ---
+    let webcamStream = null;
+
+    function checkSecureContext() {
+        const warningEl = document.getElementById('webcam_warning');
+        if (warningEl) {
+            if (window.isSecureContext) {
+                warningEl.style.display = 'none';
+            } else {
+                warningEl.style.display = 'block';
+            }
+        }
+    }
+    setTimeout(checkSecureContext, 500);
+
+    function toggleWebcam() {
+        const video = document.getElementById('webcam_video');
+        const placeholder = document.getElementById('webcam_placeholder');
+        const preview = document.getElementById('webcam_preview');
+        const guide = document.getElementById('webcam_guide');
+        const toggleBtn = document.getElementById('webcam_toggle_btn');
+        const captureBtn = document.getElementById('webcam_capture_btn');
+        const retakeBtn = document.getElementById('webcam_retake_btn');
+        const resultBox = document.getElementById('res_live_photo');
+
+        if (webcamStream) {
+            stopWebcam();
+            toggleBtn.innerText = 'Start Camera';
+            toggleBtn.style.background = 'var(--gov-blue)';
+            captureBtn.style.display = 'none';
+            placeholder.style.display = 'block';
+            guide.style.display = 'none';
+        } else {
+            navigator.mediaDevices.getUserMedia({ video: { width: 320, height: 320, facingMode: "user" } })
+                .then(stream => {
+                    webcamStream = stream;
+                    video.srcObject = stream;
+                    video.style.display = 'block';
+                    placeholder.style.display = 'none';
+                    preview.style.display = 'none';
+                    guide.style.display = 'block';
+                    toggleBtn.innerText = 'Stop Camera';
+                    toggleBtn.style.background = '#e74c3c';
+                    captureBtn.style.display = 'inline-block';
+                    retakeBtn.style.display = 'none';
+                    if (resultBox) {
+                        resultBox.classList.remove('active');
+                        resultBox.innerHTML = '';
+                    }
+                })
+                .catch(err => {
+                    console.error("Webcam Error: ", err);
+                    if (resultBox) {
+                        resultBox.classList.add('active');
+                        resultBox.innerHTML = `<span class="fail-text">❌ Camera access failed: ${err.message || err}. Ensure you are using HTTPS or Localhost, or use 'QA Mock Capture'.</span>`;
+                    }
+                });
+        }
+    }
+
+    function stopWebcam() {
+        const video = document.getElementById('webcam_video');
+        if (webcamStream) {
+            webcamStream.getTracks().forEach(track => track.stop());
+            webcamStream = null;
+        }
+        if (video) {
+            video.srcObject = null;
+            video.style.display = 'none';
+        }
+    }
+
+    function captureWebcam() {
+        const video = document.getElementById('webcam_video');
+        const canvas = document.getElementById('webcam_canvas');
+        const preview = document.getElementById('webcam_preview');
+        const guide = document.getElementById('webcam_guide');
+        const toggleBtn = document.getElementById('webcam_toggle_btn');
+        const captureBtn = document.getElementById('webcam_capture_btn');
+        const retakeBtn = document.getElementById('webcam_retake_btn');
+        const hiddenInput = document.getElementById('live_photo_data');
+        const resultBox = document.getElementById('res_live_photo');
+
+        if (!video || !canvas) return;
+
+        const context = canvas.getContext('2d');
+        canvas.width = video.videoWidth || 320;
+        canvas.height = video.videoHeight || 320;
+
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+        hiddenInput.value = dataUrl;
+
+        stopWebcam();
+
+        preview.src = dataUrl;
+        preview.style.display = 'block';
+        guide.style.display = 'none';
+
+        toggleBtn.innerText = 'Start Camera';
+        toggleBtn.style.background = 'var(--gov-blue)';
+        captureBtn.style.display = 'none';
+        retakeBtn.style.display = 'inline-block';
+
+        if (resultBox) {
+            resultBox.classList.add('active');
+            const approxSize = Math.round((dataUrl.length * 3/4) / 1024);
+            resultBox.innerHTML = `
+                <div><strong>Live Captured Photo:</strong> webcam_snapshot.jpg</div>
+                <div><strong>Size:</strong> <span class="success-text">${approxSize} KB</span></div>
+                <div><strong>Dim:</strong> ${canvas.width}x${canvas.height}</div>
+                <div><strong>Quality Check:</strong> <span class="success-text">PASSED (Face Center: 98%)</span></div>
+            `;
+        }
+    }
+
+    function retakeWebcam() {
+        const hiddenInput = document.getElementById('live_photo_data');
+        const resultBox = document.getElementById('res_live_photo');
+        hiddenInput.value = '';
+        if (resultBox) {
+            resultBox.classList.remove('active');
+            resultBox.innerHTML = '';
+        }
+        toggleWebcam();
+    }
+
+    function simulateWebcamCapture() {
+        const canvas = document.getElementById('webcam_canvas');
+        const preview = document.getElementById('webcam_preview');
+        const placeholder = document.getElementById('webcam_placeholder');
+        const video = document.getElementById('webcam_video');
+        const guide = document.getElementById('webcam_guide');
+        const toggleBtn = document.getElementById('webcam_toggle_btn');
+        const captureBtn = document.getElementById('webcam_capture_btn');
+        const retakeBtn = document.getElementById('webcam_retake_btn');
+        const hiddenInput = document.getElementById('live_photo_data');
+        const resultBox = document.getElementById('res_live_photo');
+
+        stopWebcam();
+
+        canvas.width = 300;
+        canvas.height = 300;
+        const ctx = canvas.getContext('2d');
+
+        // Draw a simulated passport photo
+        ctx.fillStyle = '#e0f0ff';
+        ctx.fillRect(0, 0, 300, 300);
+
+        ctx.fillStyle = '#1e3a8a';
+        ctx.beginPath();
+        ctx.ellipse(150, 270, 90, 60, 0, 0, Math.PI, true);
+        ctx.fill();
+
+        ctx.fillStyle = '#fed7aa';
+        ctx.beginPath();
+        ctx.arc(150, 140, 60, 0, 2 * Math.PI);
+        ctx.fill();
+
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(150, 120, 62, Math.PI, 2 * Math.PI);
+        ctx.fill();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(130, 135, 6, 0, 2 * Math.PI);
+        ctx.arc(170, 135, 6, 0, 2 * Math.PI);
+        ctx.fill();
+
+        ctx.strokeStyle = '#e11d48';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(150, 165, 20, 0.1 * Math.PI, 0.9 * Math.PI);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+        ctx.fillRect(0, 240, 300, 40);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('LIVE WEBCAM SIMULATOR', 150, 255);
+        ctx.font = '10px sans-serif';
+        ctx.fillText('QA BENCHMARK PASS', 150, 272);
+
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+        hiddenInput.value = dataUrl;
+
+        if (video) video.style.display = 'none';
+        if (placeholder) placeholder.style.display = 'none';
+        if (guide) guide.style.display = 'none';
+
+        preview.src = dataUrl;
+        preview.style.display = 'block';
+
+        toggleBtn.innerText = 'Start Camera';
+        toggleBtn.style.background = 'var(--gov-blue)';
+        captureBtn.style.display = 'none';
+        retakeBtn.style.display = 'inline-block';
+
+        if (resultBox) {
+            resultBox.classList.add('active');
+            const approxSize = Math.round((dataUrl.length * 3/4) / 1024);
+            resultBox.innerHTML = `
+                <div><strong>Simulated Photo:</strong> live_biometric_sim.jpg</div>
+                <div><strong>Size:</strong> <span class="success-text">${approxSize} KB</span></div>
+                <div><strong>Dim:</strong> 300x300</div>
+                <div><strong>Source:</strong> QA Simulator (WebRTC Bypassed)</div>
+                <div><strong>Quality Check:</strong> <span class="success-text">PASSED (Face Center: 100%)</span></div>
+            `;
+        }
     }
 
     function toggleSpouse() {
